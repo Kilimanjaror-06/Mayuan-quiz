@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """马原题库解析：把 src_text/*.txt 解析成结构化题目。
 
 两种来源格式：
@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import html
 import json
 import re
 import sys
@@ -28,14 +29,14 @@ RADICAL_FIX = {
 # (文件名主干, 章 id, 题组名, 是否有答案, 默认题型)
 FILES = [
     ("导论选择题",           "0", "导论·选择题",      False, "single"),
-    ("第一章选择题",          "1", "第一章·选择题",     False, "single"),
+    ("第一章选择题-网页版",     "1", "第一章·选择题",     False, "single"),
     ("1-唯物论",             "1", "唯物论·作业",       True,  "single"),
     ("唯物论加强",            "1", "唯物论·加强",       True,  "single"),
     ("辩证法",               "1", "辩证法·作业",       True,  "single"),
     ("辩证法加强",            "1", "辩证法·加强",       True,  "single"),
     ("认识论选择题",          "2", "认识论·选择题",     False, "single"),
     ("唯物史观选择题23下-无答案", "3", "唯物史观·选择题",   False, "single"),
-    ("第四张单选题",          "4", "第四章·单选题",     False, "single"),
+    ("第四章单选题-网页版",     "4", "第四章·单选题",     False, "single"),
     ("第四章多选题（24）-无答案", "4", "第四章·多选题",    False, "multi"),
 ]
 
@@ -71,13 +72,13 @@ JUNK_WORDS = ["自考汉语言"]
 
 RE_SECTION = re.compile(r"^(?:[一二三四五六七八九十]+\s*[、.．]?\s*)?(单项选择|多项选择|单项选择题|多项选择题|单选题|多选题|判断题|选择题)\s*题?\s*[:：]?$")
 RE_Q_WORK = re.compile(r"^(\d{1,3})\s*[.、．]\s*[（(]\s*(单选题|多选题|判断题|填空题)\s*[)）]\s*(.*)$")
-RE_Q_PLAIN = re.compile(r"^(\d{1,3})\s*[、.．]\s*(.*)$")
+RE_Q_PLAIN = re.compile(r"^(\d{1,3})\s*[、.．,，]\s*(.*)$")
 RE_OPT = re.compile(r"^([A-E])\s*[、.．]\s*(.*)$")
 RE_ANS = re.compile(r"我的答案\s*[:：]\s*([A-E]*)\s*正确答案\s*[:：]\s*([A-E]+)")
 RE_ANS2 = re.compile(r"正确答案\s*[:：]\s*([A-E]+)")
 
 # 个别题目格式与四选一不符（如 A–L 分类题），直接剔除
-EXCLUDE = {("认识论·选择题", 13)}
+EXCLUDE = {("认识论·选择题", 13), ("第四章·单选题", 32)}
 
 # 源文件个别题目排版错乱，按 (题组, 原题号) 直接改正
 PATCHES = {
@@ -103,6 +104,7 @@ SPLIT_NOISE_RE = re.compile(
 
 
 def norm_char(t: str) -> str:
+    t = html.unescape(t)
     t = unicodedata.normalize("NFKC", t)
     for a, b in RADICAL_FIX.items():
         t = t.replace(a, b)
